@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="tally_report_style_template">
+        <style type="text/css">
+            .o_tally_report_page table {
+                width: 100%;
+            }
+            .o_tally_report_page th {
+                text-align: left;
+                padding: 5px;
+                border-bottom: 2px solid #000;
+            }
+            .o_tally_report_page td {
+                padding: 2px 5px;
+                border-bottom: 1px solid #ddd;
+            }
+            .o_tally_report_page .tr_group {
+                font-weight: bold;
+                background-color: #f2f2f2;
+            }
+            .o_tally_report_page .tr_total, .o_tally_report_page .tr_net_result {
+                font-weight: bold;
+                border-top: 1px solid #000;
+                background-color: #e9e9e9;
+            }
+            .o_tally_report_page .tr_net_result_profit {
+                color: #006100;
+                background-color: #C6EFCE;
+            }
+            .o_tally_report_page .tr_net_result_loss {
+                color: #9C0006;
+                background-color: #FFC7CE;
+            }
+            .o_tally_report_page .col_particulars {
+                width: 70%;
+            }
+            .o_tally_report_page .col_amount, .col_debit, .col_credit {
+                width: 15%;
+                text-align: right;
+            }
+            .o_tally_report_page .text-right {
+                text-align: right;
+            }
+            
+            /* New Styles for Horizontal View */
+            .o_horizontal_bs_page .col_particulars {
+                width: 60%;
+            }
+            .o_horizontal_bs_page .col_amount {
+                width: 40%;
+                text-align: right;
+            }
+            .o_horizontal_bs_page .bs_total_row {
+                border-top: 2px solid #000;
+                border-bottom: 2px solid #000;
+                font-weight: bold;
+                font-size: 1.1em;
+            }
+        </style>
+    </template>
+
+    <template id="report_tally_trial_balance_template">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+                <t t-call="accounting_excel_reports.tally_report_style_template"/>
+                <div class="page o_tally_report_page">
+                    <h2>Trial Balance</h2>
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>Company:</strong>
+                            <span t-esc="docs.company_id.name"/>
+                        </div>
+                        <div class="col-6">
+                            <strong>As on Date:</strong>
+                            <span t-esc="docs.end_date" t-options="{'widget': 'date'}"/>
+                        </div>
+                    </div>
+                    <br/>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col_particulars">Particulars</th>
+                                <th class="col_debit">Debit</th>
+                                <th class="col_credit">Credit</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="docs.line_ids" t-as="line" 
+                                t-att-class="'tr_group' if line.is_group else 'tr_total' if line.is_total else ''">
+                                
+                                <td>
+                                    <span t-attf-style="padding-left: #{line.level * 25}px;" t-esc="line.name"/>
+                                </td>
+                                
+                                <td class="text-right">
+                                    <span t-esc="line.debit" t-options="{'widget': 'monetary', 'display_currency': docs.company_id.currency_id}"/>
+                                </td>
+                                
+                                <td class="text-right">
+                                    <span t-esc="line.credit" t-options="{'widget': 'monetary', 'display_currency': docs.company_id.currency_id}"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+    
+    <template id="report_tally_profit_loss_template">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+                <t t-call="accounting_excel_reports.tally_report_style_template"/>
+                <div class="page o_tally_report_page">
+                    <h2>Profit &amp; Loss Account</h2>
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>Company:</strong>
+                            <span t-esc="docs.company_id.name"/>
+                        </div>
+                        <div class="col-6">
+                            <strong>Period:</strong>
+                            <span t-esc="docs.start_date" t-options="{'widget': 'date'}"/>
+                            To
+                            <span t-esc="docs.end_date" t-options="{'widget': 'date'}"/>
+                        </div>
+                    </div>
+                    <br/>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col_particulars">Particulars</th>
+                                <th class="col_amount">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="docs.line_ids" t-as="line">
+                                <t t-set="tr_class" t-value="'tr_group' if line.is_group else 'tr_total' if line.is_total else ''"/>
+                                <t t-if="line.is_net_result">
+                                    <t t-set="tr_class" t-value="tr_class + ' tr_net_result'"/>
+                                    <t t-if="line.amount &gt;= 0">
+                                         <t t-set="tr_class" t-value="tr_class + ' tr_net_result_profit'"/>
+                                    </t>
+                                    <t t-if="line.amount &lt; 0">
+                                         <t t-set="tr_class" t-value="tr_class + ' tr_net_result_loss'"/>
+                                    </t>
+                                </t>
+                            
+                                <tr t-att-class="tr_class">
+                                    <td>
+                                        <span t-attf-style="padding-left: #{line.level * 25}px;" t-esc="line.name"/>
+                                    </td>
+                                    
+                                    <td class="text-right">
+                                        <span t-esc="line.amount" t-options="{'widget': 'monetary', 'display_currency': docs.company_id.currency_id}"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+    
+    <template id="report_tally_balance_sheet_template">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+                <t t-call="accounting_excel_reports.tally_report_style_template"/>
+                <div class="page o_tally_report_page">
+                    <h2>Balance Sheet</h2>
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>Company:</strong>
+                            <span t-esc="docs.company_id.name"/>
+                        </div>
+                        <div class="col-6">
+                            <strong>As on Date:</strong>
+                            <span t-esc="docs.end_date" t-options="{'widget': 'date'}"/>
+                        </div>
+                    </div>
+                    <br/>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col_particulars">Particulars</th>
+                                <th class="col_amount">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="docs.line_ids" t-as="line" 
+                                t-att-class="'tr_group' if line.is_group else 'tr_total' if line.is_total else ''">
+                                
+                                <td>
+                                    <span t-attf-style="padding-left: #{line.level * 25}px;" t-esc="line.name"/>
+                                </td>
+                                
+                                <td class="text-right">
+                                    <span t-esc="line.amount" t-options="{'widget': 'monetary', 'display_currency': docs.company_id.currency_id}"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+    
+    <template id="report_tally_balance_sheet_horizontal_template">
+        <t t-call="web.html_container">
+            <t t-call="web.internal_layout">
+                <t t-call="accounting_excel_reports.tally_report_style_template"/>
+                <div class="page o_tally_report_page o_horizontal_bs_page">
+                    <h2 class="text-center">Balance Sheet</h2>
+                    <div class="row">
+                        <div class="col-6">
+                            <strong>Company:</strong>
+                            <span t-esc="docs.company_id.name"/>
+                        </div>
+                        <div class="col-6" style="text-align: right;">
+                            <strong>As on Date:</strong>
+                            <span t-esc="docs.end_date" t-options="{'widget': 'date'}"/>
+                        </div>
+                    </div>
+                    <br/>
+                    
+                    <div class="row">
+                        <div class="col-6" style="border-right: 2px solid #000; padding-right: 10px;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th class="col_particulars">Liabilities</th>
+                                        <th class="col_amount">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="docs.liability_line_ids" t-as="line">
+                                        <tr t-att-class="'tr_group' if line.is_group else 'tr_total' if line.is_total else ''">
+                                            <td>
+                                                <span t-attf-style="padding-left: #{line.level * 20}px;" t-esc="line.name"/>
+                                            </td>
+                                            <td class="text-right">
+                                                <span t-if="line.is_group or line.is_total" t-esc="line.amount" t-options="{'widget': 'monetary', 'display_currency': docs.company_id.currency_id}"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="col-6" style="padding-left: 10px;">
+                             <table>
+                                <thead>
+                                    <tr>
+                                        <th class="col_particulars">Assets</th>
+                                        <th class="col_amount">Amount</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="docs.asset_line_ids" t-as="line">
+                                        <tr t-att-class="'tr_group' if line.is_group else 'tr_total' if line.is_total else ''">
+                                            <td>
+                                                <span t-attf-style="padding-left: #{line.level * 20}px;" t-esc="line.name"/>
+                                            </td>
+                                            <td class="text-right">
+                                                 <span t-if="line.is_group or line.is_total" t-esc="line.amount" t-options="{'widget': 'monetary', 'display_currency': docs.company_id.currency_id}"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="row" style="margin-top: 10px;">
+                        <div class="col-6 bs_total_row" style="border-right: 2px solid #000; padding-right: 10px;">
+                            <span class="float-left">Total</span>
+                            <span class="float-right" t-esc="docs.liability_line_ids.filtered(lambda l: l.name == 'TOTAL LIABILITIES &amp; EQUITY').amount" 
+                                  t-options="{'widget': 'monetary', 'display_currency': docs.company_id.currency_id}"/>
+                        </div>
+                        <div class="col-6 bs_total_row" style="padding-left: 10px;">
+                            <span class="float-left">Total</span>
+                            <span class="float-right" t-esc="docs.asset_line_ids.filtered(lambda l: l.name == 'TOTAL ASSETS').amount"
+                                  t-options="{'widget': 'monetary', 'display_currency': docs.company_id.currency_id}"/>
+                        </div>
+                    </div>
+                    
+                </div>
+            </t>
+        </t>
+    </template>
+    
+</odoo>
